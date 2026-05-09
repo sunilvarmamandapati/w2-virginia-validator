@@ -1,0 +1,212 @@
+{
+  "_description": "Virginia-specific W2/EFW2 validation rules. Edit freely — plain language descriptions help the AI generate new rules.",
+  "_reference": "Virginia Tax Publication 770, Virginia Code 58.1-478, Virginia EFW2 Addendum",
+  "_how_to_add": "Add a new block in 'rules'. Set severity to 'error' (must fix) or 'warning' (review recommended).",
+  "version": "2024",
+  "state": "VA",
+  "rules": [
+    {
+      "id": "VA-001",
+      "name": "Virginia State Code in RS Record",
+      "description": "All RS records submitted to Virginia must have state_code equal to 'VA'",
+      "record": "RS",
+      "field": "state_code",
+      "condition": "equals",
+      "params": { "expected_value": "VA" },
+      "severity": "error",
+      "message": "RS record state_code must be 'VA' for Virginia filings, got '{value}'"
+    },
+    {
+      "id": "VA-002",
+      "name": "Virginia Employer ID Required",
+      "description": "Virginia employer withholding account number (Box 15 / state_employer_id) is required and cannot be blank",
+      "record": "RS",
+      "field": "state_employer_id",
+      "condition": "not_blank",
+      "params": {},
+      "severity": "error",
+      "message": "Virginia employer withholding account number (Box 15) is required and cannot be blank"
+    },
+    {
+      "id": "VA-003",
+      "name": "Virginia Employer ID Format",
+      "description": "Virginia withholding account number must be 30 characters max and follow the VA Tax format (typically digits only)",
+      "record": "RS",
+      "field": "state_employer_id",
+      "condition": "regex",
+      "params": { "pattern": "^[0-9A-Z\\-]{1,30}$" },
+      "severity": "error",
+      "message": "Virginia withholding account number '{value}' format is invalid — must be alphanumeric up to 30 characters"
+    },
+    {
+      "id": "VA-004",
+      "name": "Virginia State Wages Non-Negative",
+      "description": "Virginia state wages (Box 16) must be zero or greater",
+      "record": "RS",
+      "field": "state_wages",
+      "condition": "money_gte",
+      "params": { "min_value": 0 },
+      "severity": "error",
+      "message": "Virginia Box 16 state wages '{value}' cannot be negative"
+    },
+    {
+      "id": "VA-005",
+      "name": "Virginia State Income Tax Non-Negative",
+      "description": "Virginia state income tax withheld (Box 17) must be zero or greater",
+      "record": "RS",
+      "field": "state_income_tax",
+      "condition": "money_gte",
+      "params": { "min_value": 0 },
+      "severity": "error",
+      "message": "Virginia Box 17 state income tax withheld '{value}' cannot be negative"
+    },
+    {
+      "id": "VA-006",
+      "name": "Virginia State Tax Does Not Exceed State Wages",
+      "description": "Virginia state income tax (Box 17) should not exceed state wages (Box 16) — this would indicate a data error",
+      "record": "RS",
+      "field": "state_income_tax",
+      "condition": "money_lte_field",
+      "params": { "compare_field": "state_wages" },
+      "severity": "warning",
+      "message": "Virginia Box 17 state tax ({value}) exceeds Box 16 state wages ({compare_value}) — verify data"
+    },
+    {
+      "id": "VA-007",
+      "name": "Virginia Minimum Withholding Rate Check",
+      "description": "Virginia state income tax rate should generally be at least 2% of state wages for non-zero wages. The bottom VA tax bracket is 2% on first $3,000.",
+      "record": "RS",
+      "field": "state_income_tax",
+      "condition": "money_min_percentage_when_source_nonzero",
+      "params": { "source_field": "state_wages", "min_percentage": 2.0, "min_source_amount": 300000 },
+      "severity": "warning",
+      "message": "Virginia state tax ({value}) may be too low relative to state wages ({compare_value}) — Virginia minimum rate is 2%"
+    },
+    {
+      "id": "VA-008",
+      "name": "Virginia Maximum Withholding Rate Check",
+      "description": "Virginia state income tax rate should not exceed 5.75% (Virginia top rate) of state wages",
+      "record": "RS",
+      "field": "state_income_tax",
+      "condition": "money_lte_percentage",
+      "params": { "source_field": "state_wages", "max_percentage": 5.75 },
+      "severity": "warning",
+      "message": "Virginia state tax ({value}) exceeds 5.75% of state wages ({compare_value}) — verify the withholding rate"
+    },
+    {
+      "id": "VA-009",
+      "name": "Virginia Locality Name Valid When Local Tax Present",
+      "description": "If local income tax (Box 19) is non-zero, locality name (Box 20) must be provided",
+      "record": "RS",
+      "field": "locality_name",
+      "condition": "not_blank_when_other_nonzero",
+      "params": { "trigger_field": "local_income_tax" },
+      "severity": "error",
+      "message": "Locality name (Box 20) is required when local income tax (Box 19) is non-zero"
+    },
+    {
+      "id": "VA-010",
+      "name": "Virginia Local Tax Non-Negative",
+      "description": "Local income tax (Box 19) must be zero or greater",
+      "record": "RS",
+      "field": "local_income_tax",
+      "condition": "money_gte",
+      "params": { "min_value": 0 },
+      "severity": "error",
+      "message": "Box 19 local income tax '{value}' cannot be negative"
+    },
+    {
+      "id": "VA-011",
+      "name": "Virginia Local Wages Non-Negative",
+      "description": "Local wages (Box 18) must be zero or greater",
+      "record": "RS",
+      "field": "local_wages",
+      "condition": "money_gte",
+      "params": { "min_value": 0 },
+      "severity": "error",
+      "message": "Box 18 local wages '{value}' cannot be negative"
+    },
+    {
+      "id": "VA-012",
+      "name": "Virginia SSN Matches RW Record",
+      "description": "Employee SSN in RS record must match the SSN in the corresponding RW record",
+      "record": "RS",
+      "field": "employee_ssn",
+      "condition": "matches_rw_field",
+      "params": { "rw_field": "employee_ssn" },
+      "severity": "error",
+      "message": "SSN in RS record ({value}) does not match SSN in corresponding RW record"
+    },
+    {
+      "id": "VA-013",
+      "name": "Virginia State Wages Within Range of Federal Wages",
+      "description": "Virginia state wages (Box 16) should be within a reasonable range of federal wages (Box 1). State wages can be lower (pre-tax deductions) but rarely higher by more than 10%.",
+      "record": "RS",
+      "field": "state_wages",
+      "condition": "cross_record_money_range",
+      "params": { "rw_field": "wages_tips_other", "max_excess_percentage": 10.0 },
+      "severity": "warning",
+      "message": "Virginia state wages ({value}) are more than 10% higher than federal wages ({compare_value}) — verify pre-tax benefit treatment"
+    },
+    {
+      "id": "VA-014",
+      "name": "Virginia Requires RS Record For Each RW",
+      "description": "Every employee RW record must have a corresponding RS record with state_code VA",
+      "record": "FILE",
+      "field": "rs_coverage",
+      "condition": "every_rw_has_va_rs",
+      "params": {},
+      "severity": "error",
+      "message": "Employee SSN {ssn} has an RW record but no corresponding Virginia RS record"
+    },
+    {
+      "id": "VA-015",
+      "name": "Virginia Locality Name Length",
+      "description": "Locality name (Box 20) must not exceed 30 characters when provided",
+      "record": "RS",
+      "field": "locality_name",
+      "condition": "max_length",
+      "params": { "max_length": 30 },
+      "severity": "error",
+      "message": "Locality name '{value}' exceeds 30 characters"
+    },
+    {
+      "id": "VA-016",
+      "name": "Virginia Known Locality Names",
+      "description": "Virginia locality name should be a known Virginia locality (city or county). This is a soft check — unusual names generate a warning.",
+      "record": "RS",
+      "field": "locality_name",
+      "condition": "value_in_or_blank",
+      "params": {
+        "allowed_values": [
+          "VIRGINIA", "VA", "RICHMOND", "NORFOLK", "VIRGINIA BEACH", "CHESAPEAKE",
+          "ARLINGTON", "ALEXANDRIA", "NEWPORT NEWS", "HAMPTON", "SUFFOLK",
+          "ROANOKE", "LYNCHBURG", "HARRISONBURG", "CHARLOTTESVILLE", "FREDERICKSBURG",
+          "DANVILLE", "MANASSAS", "FAIRFAX", "FALLS CHURCH", "WILLIAMSBURG",
+          "MARTINSVILLE", "HOPEWELL", "STAUNTON", "WAYNESBORO", "BRISTOL",
+          "BUENA VISTA", "COLONIAL HEIGHTS", "EMPORIA", "GALAX", "COVINGTON",
+          "LEXINGTON", "NORTON", "POQUOSON", "RADFORD", "SALEM", "WINCHESTER",
+          "ACCOMACK", "ALBEMARLE", "ALLEGHANY", "AMELIA", "AMHERST", "APPOMATTOX",
+          "AUGUSTA", "BATH", "BEDFORD", "BLAND", "BOTETOURT", "BRUNSWICK",
+          "BUCHANAN", "BUCKINGHAM", "CAMPBELL", "CAROLINE", "CARROLL",
+          "CHARLES CITY", "CHARLOTTE", "CHESTERFIELD", "CLARKE", "CRAIG",
+          "CULPEPER", "CUMBERLAND", "DICKENSON", "DINWIDDIE", "ESSEX", "FAUQUIER",
+          "FLOYD", "FLUVANNA", "FRANKLIN", "FREDERICK", "GILES", "GLOUCESTER",
+          "GOOCHLAND", "GRAYSON", "GREENE", "GREENSVILLE", "HALIFAX", "HANOVER",
+          "HENRICO", "HENRY", "HIGHLAND", "ISLE OF WIGHT", "JAMES CITY",
+          "KING AND QUEEN", "KING GEORGE", "KING WILLIAM", "LANCASTER", "LEE",
+          "LOUDOUN", "LOUISA", "LUNENBURG", "MADISON", "MATHEWS", "MECKLENBURG",
+          "MIDDLESEX", "MONTGOMERY", "NELSON", "NEW KENT", "NORTHAMPTON",
+          "NORTHUMBERLAND", "NOTTOWAY", "ORANGE", "PAGE", "PATRICK", "PITTSYLVANIA",
+          "POWHATAN", "PRINCE EDWARD", "PRINCE GEORGE", "PRINCE WILLIAM", "PULASKI",
+          "RAPPAHANNOCK", "RICHMOND COUNTY", "ROANOKE COUNTY", "ROCKBRIDGE",
+          "ROCKINGHAM", "RUSSELL", "SCOTT", "SHENANDOAH", "SMYTH", "SOUTHAMPTON",
+          "SPOTSYLVANIA", "STAFFORD", "SURRY", "SUSSEX", "TAZEWELL",
+          "WARREN", "WASHINGTON", "WESTMORELAND", "WISE", "WYTHE", "YORK"
+        ]
+      },
+      "severity": "warning",
+      "message": "Locality name '{value}' is not a known Virginia locality — verify spelling or add to allowed list in virginia_validations.json"
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "_description": "Federal W2 EFW2 validation rules. Human-readable format — edit freely to add/change rules.",
+  "_how_to_add": "Copy any rule block, give it a unique 'id', set 'record' to the record type, fill in the condition logic.",
+  "version": "2024",
+  "rules": [
+    {
+      "id": "FED-001",
+      "name": "Valid Record Identifier",
+      "description": "Every record must start with a valid EFW2 record identifier",
+      "record": "*",
+      "field": "record_identifier",
+      "condition": "value_in",
+      "params": { "allowed_values": ["RA", "RE", "RW", "RO", "RS", "RU", "RT", "RV", "RF"] },
+      "severity": "error",
+      "message": "Record identifier '{value}' is not a recognized EFW2 record type"
+    },
+    {
+      "id": "FED-002",
+      "name": "Employee SSN Format",
+      "description": "Employee SSN must be exactly 9 numeric digits and cannot be all zeros",
+      "record": "RW",
+      "field": "employee_ssn",
+      "condition": "regex",
+      "params": { "pattern": "^(?!000000000)\\d{9}$" },
+      "severity": "error",
+      "message": "Employee SSN '{value}' must be 9 numeric digits and cannot be 000000000"
+    },
+    {
+      "id": "FED-003",
+      "name": "SSN Not Test Value",
+      "description": "SSN cannot use known test/placeholder values",
+      "record": "RW",
+      "field": "employee_ssn",
+      "condition": "not_in",
+      "params": { "disallowed_values": ["999999999", "123456789", "111111111", "222222222"] },
+      "severity": "warning",
+      "message": "Employee SSN '{value}' appears to be a test or placeholder value"
+    },
+    {
+      "id": "FED-004",
+      "name": "Employee First Name Required",
+      "description": "Employee first name must not be blank",
+      "record": "RW",
+      "field": "employee_first_name",
+      "condition": "not_blank",
+      "params": {},
+      "severity": "error",
+      "message": "Employee first name is required and cannot be blank"
+    },
+    {
+      "id": "FED-005",
+      "name": "Employee Last Name Required",
+      "description": "Employee last name must not be blank",
+      "record": "RW",
+      "field": "employee_last_name",
+      "condition": "not_blank",
+      "params": {},
+      "severity": "error",
+      "message": "Employee last name is required and cannot be blank"
+    },
+    {
+      "id": "FED-006",
+      "name": "Wages Are Non-Negative",
+      "description": "Box 1 wages, tips, and other compensation must be zero or positive",
+      "record": "RW",
+      "field": "wages_tips_other",
+      "condition": "money_gte",
+      "params": { "min_value": 0 },
+      "severity": "error",
+      "message": "Box 1 wages '{value}' cannot be negative"
+    },
+    {
+      "id": "FED-007",
+      "name": "Federal Tax Withholding Non-Negative",
+      "description": "Box 2 federal income tax withheld cannot be negative",
+      "record": "RW",
+      "field": "federal_income_tax",
+      "condition": "money_gte",
+      "params": { "min_value": 0 },
+      "severity": "error",
+      "message": "Box 2 federal income tax withheld '{value}' cannot be negative"
+    },
+    {
+      "id": "FED-008",
+      "name": "Federal Tax Cannot Exceed Wages",
+      "description": "Federal income tax withheld (Box 2) should not exceed wages (Box 1) — likely a data entry error",
+      "record": "RW",
+      "field": "federal_income_tax",
+      "condition": "money_lte_field",
+      "params": { "compare_field": "wages_tips_other" },
+      "severity": "warning",
+      "message": "Box 2 federal tax ({value}) exceeds Box 1 wages ({compare_value}) — please verify"
+    },
+    {
+      "id": "FED-009",
+      "name": "SS Tax Is 6.2% of SS Wages",
+      "description": "Social security tax (Box 4) should be 6.2% of SS wages (Box 3), within $1 tolerance",
+      "record": "RW",
+      "field": "ss_tax_withheld",
+      "condition": "money_is_percentage",
+      "params": { "source_field": "ss_wages", "percentage": 6.2, "tolerance_dollars": 1.00 },
+      "severity": "warning",
+      "message": "Box 4 SS tax ({value}) should be 6.2% of Box 3 SS wages ({compare_value})"
+    },
+    {
+      "id": "FED-010",
+      "name": "Medicare Tax Is 1.45% of Medicare Wages",
+      "description": "Medicare tax (Box 6) should be 1.45% of Medicare wages (Box 5), within $1 tolerance",
+      "record": "RW",
+      "field": "medicare_tax",
+      "condition": "money_is_percentage",
+      "params": { "source_field": "medicare_wages", "percentage": 1.45, "tolerance_dollars": 1.00 },
+      "severity": "warning",
+      "message": "Box 6 Medicare tax ({value}) should be 1.45% of Box 5 Medicare wages ({compare_value})"
+    },
+    {
+      "id": "FED-011",
+      "name": "SS Wages Do Not Exceed Wage Base",
+      "description": "Social security wages (Box 3) cannot exceed the 2024 SS wage base of $168,600",
+      "record": "RW",
+      "field": "ss_wages",
+      "condition": "money_lte",
+      "params": { "max_value": 16860000 },
+      "severity": "error",
+      "message": "Box 3 SS wages ({value}) exceed 2024 SS wage base of $168,600"
+    },
+    {
+      "id": "FED-012",
+      "name": "Employer EIN Format",
+      "description": "Employer EIN must be exactly 9 numeric digits",
+      "record": "RE",
+      "field": "employer_ein",
+      "condition": "regex",
+      "params": { "pattern": "^\\d{9}$" },
+      "severity": "error",
+      "message": "Employer EIN '{value}' must be exactly 9 numeric digits"
+    },
+    {
+      "id": "FED-013",
+      "name": "Tax Year Is Valid",
+      "description": "Tax year in RE record must be a 4-digit year between 2020 and current year",
+      "record": "RE",
+      "field": "tax_year",
+      "condition": "year_range",
+      "params": { "min_year": 2020, "max_year_offset": 0 },
+      "severity": "error",
+      "message": "Tax year '{value}' is not a valid 4-digit year"
+    },
+    {
+      "id": "FED-014",
+      "name": "Employment Code Valid",
+      "description": "Employment code must be A (Agriculture), H (Household), M/Q (Military), X (Medicare Qualified Gov), F (Federal), R (Regular/all others)",
+      "record": "RE",
+      "field": "employment_code",
+      "condition": "value_in",
+      "params": { "allowed_values": ["A", "H", "M", "Q", "X", "F", "R", " "] },
+      "severity": "error",
+      "message": "Employment code '{value}' is not a valid EFW2 employment code"
+    },
+    {
+      "id": "FED-015",
+      "name": "RT Record Count Matches RW Count",
+      "description": "Number of RW records in RT total record must match actual count of RW records",
+      "record": "RT",
+      "field": "number_of_rw_records",
+      "condition": "matches_record_count",
+      "params": { "count_record_type": "RW" },
+      "severity": "error",
+      "message": "RT record count ({value}) does not match actual number of RW records ({actual_count})"
+    },
+    {
+      "id": "FED-016",
+      "name": "File Starts With RA Record",
+      "description": "First record in every EFW2 file must be an RA (Submitter) record",
+      "record": "FILE",
+      "field": "first_record",
+      "condition": "file_starts_with",
+      "params": { "expected_identifier": "RA" },
+      "severity": "error",
+      "message": "EFW2 file must begin with an RA (Submitter) record"
+    },
+    {
+      "id": "FED-017",
+      "name": "File Ends With RF Record",
+      "description": "Last record in every EFW2 file must be an RF (Final) record",
+      "record": "FILE",
+      "field": "last_record",
+      "condition": "file_ends_with",
+      "params": { "expected_identifier": "RF" },
+      "severity": "error",
+      "message": "EFW2 file must end with an RF (Final) record"
+    },
+    {
+      "id": "FED-018",
+      "name": "Statutory Employee Indicator Valid",
+      "description": "Box 13 statutory employee indicator must be blank, X, or 0",
+      "record": "RW",
+      "field": "statutory_employee",
+      "condition": "value_in",
+      "params": { "allowed_values": ["X", "0", " ", ""] },
+      "severity": "error",
+      "message": "Statutory employee indicator '{value}' must be blank, X, or 0"
+    },
+    {
+      "id": "FED-019",
+      "name": "Retirement Plan Indicator Valid",
+      "description": "Box 13 retirement plan indicator must be blank, X, or 0",
+      "record": "RW",
+      "field": "retirement_plan",
+      "condition": "value_in",
+      "params": { "allowed_values": ["X", "0", " ", ""] },
+      "severity": "error",
+      "message": "Retirement plan indicator '{value}' must be blank, X, or 0"
+    },
+    {
+      "id": "FED-020",
+      "name": "Medicare Wages GTE SS Wages When Both Present",
+      "description": "Medicare wages (Box 5) should be >= Social Security wages (Box 3) when both are non-zero",
+      "record": "RW",
+      "field": "medicare_wages",
+      "condition": "money_gte_field_when_nonzero",
+      "params": { "compare_field": "ss_wages" },
+      "severity": "warning",
+      "message": "Box 5 Medicare wages ({value}) are less than Box 3 SS wages ({compare_value}) — verify this is correct"
+    }
+  ]
+}
